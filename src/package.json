@@ -1,0 +1,23 @@
+{
+  "name": "react-live-edit",
+  "version": "0.0.1",
+  "exports": {
+    ".": "./backend.js",
+    "./client": "./frontend.js",
+    "./dev-server": "./adapters/dev-server.js",
+    "./webpack-loader": "./adapters/webpack-loader.js",
+    "./vite-plugin": "./adapters/vite-plugin.js"
+  },
+  "author": "Alexander Metzger <alex@sandergi.com> (https://sandergi.com)",
+  "license": "MIT",
+  "description": "",
+  "dependencies": {
+    "@babel/core": "^7.28.4",
+    "@babel/generator": "^7.28.3",
+    "@babel/parser": "^7.28.4",
+    "@babel/traverse": "^7.28.4",
+    "@babel/types": "^7.28.4",
+    "@prettier/sync": "^0.6.1",
+    "express": "^5.1.0"
+  }
+}
