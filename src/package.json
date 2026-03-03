@@ -20,6 +20,14 @@
   },
   "author": "Alexander Metzger <alex@sandergi.com> (https://sandergi.com)",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SanderGi/react-live-edit.git"
+  },
+  "homepage": "https://github.com/SanderGi/react-live-edit#readme",
+  "bugs": {
+    "url": "https://github.com/SanderGi/react-live-edit/issues"
+  },
   "keywords": [
     "react",
     "jsx",
