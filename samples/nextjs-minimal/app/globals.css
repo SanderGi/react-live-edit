@@ -1,0 +1,211 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap');
+
+:root {
+  --bg-0: #081222;
+  --bg-1: #0f1f3a;
+  --bg-2: #1f3f63;
+  --ink: #f6f8fc;
+  --muted: #b2bfd7;
+  --line: rgba(162, 188, 228, 0.28);
+  --card: rgba(9, 23, 44, 0.66);
+  --card-strong: rgba(10, 34, 62, 0.82);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 20% -10%, rgba(123, 224, 255, 0.34), transparent 38%),
+    radial-gradient(circle at 88% 22%, rgba(255, 215, 157, 0.26), transparent 44%),
+    linear-gradient(150deg, var(--bg-0), var(--bg-1) 52%, var(--bg-2));
+  min-height: 100vh;
+}
+
+.demo-shell {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 40px 28px 64px;
+  display: grid;
+  gap: 22px;
+}
+
+.hero {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 28px;
+  background: linear-gradient(145deg, rgba(9, 24, 44, 0.84), rgba(15, 40, 70, 0.74));
+  box-shadow: 0 18px 44px rgba(3, 10, 20, 0.36);
+  display: grid;
+  gap: 12px;
+}
+
+.pill {
+  display: inline-flex;
+  width: fit-content;
+  font-family: "Space Grotesk", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.74rem;
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: rgba(123, 224, 255, 0.14);
+  border: 1px solid rgba(123, 224, 255, 0.4);
+  color: #dff6ff;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: "Space Grotesk", sans-serif;
+  line-height: 1.08;
+}
+
+h1 {
+  font-size: clamp(1.9rem, 3.8vw, 3.35rem);
+}
+
+h2 {
+  font-size: clamp(1.2rem, 2.1vw, 1.7rem);
+}
+
+p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.hero-actions span {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ebf3ff;
+  padding: 8px 12px;
+  font-size: 0.82rem;
+}
+
+.grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  backdrop-filter: blur(4px);
+}
+
+.panel-main {
+  grid-column: span 8;
+  display: grid;
+  gap: 10px;
+}
+
+.panel-side {
+  grid-column: span 4;
+  display: grid;
+  gap: 10px;
+}
+
+.panel-side ol {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  display: grid;
+  gap: 10px;
+  line-height: 1.45;
+}
+
+.cards {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.card {
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--card-strong);
+  display: grid;
+  gap: 8px;
+}
+
+.kicker,
+.year {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #b6d7ff;
+}
+
+.quote-card p {
+  color: #f7fbff;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.quote-card footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.84rem;
+  color: #b6c9e6;
+}
+
+.media-strip {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1.15fr 0.85fr;
+}
+
+.media-strip img {
+  width: 100%;
+  height: 260px;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+.lane {
+  display: grid;
+  gap: 10px;
+}
+
+.lane > div {
+  border: 1px dashed rgba(160, 192, 236, 0.4);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+@media (max-width: 960px) {
+  .panel-main,
+  .panel-side {
+    grid-column: span 12;
+  }
+
+  .cards,
+  .media-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .demo-shell {
+    padding: 24px 16px 46px;
+  }
+}

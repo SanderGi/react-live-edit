@@ -7,6 +7,7 @@ export default defineConfig({
       test: /\.(jsx|tsx)$/,
       options: {
         // editable: "manual",
+        customComponents: ["FeatureCard", "MilestoneCard", "TeamQuote"],
       },
     }),
   ],

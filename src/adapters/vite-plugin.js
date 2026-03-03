@@ -2,6 +2,7 @@ const { preprocessCode } = require("../backend");
 const { App } = require("./dev-server");
 
 module.exports = (config) => {
+  const directory = config.dirname || "src";
   return {
     name: "react-live-edit-vite-plugin",
     enforce: "pre",
@@ -15,7 +16,7 @@ module.exports = (config) => {
       };
     },
     configureServer(server) {
-      server.middlewares.use(App);
+      server.middlewares.use(App(directory)());
     },
   };
 };

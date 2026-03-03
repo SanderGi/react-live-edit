@@ -12,6 +12,70 @@ const generate = require("@babel/generator").default;
 const t = require("@babel/types");
 const prettier = require("@prettier/sync").default;
 
+const LIVE_LOCATION_ATTR = "data-react-live-location";
+const LIVE_EDITABLE_ATTR = "data-react-live-editable";
+const ATTR_CUSTOM_COMPONENT = "data-react-live-custom-component";
+const ATTR_INSTANCE_CHILD = "data-react-live-instance-child";
+const INTERNAL_LOCATION_PROP = "__reactLiveLocation";
+const INTERNAL_EDITABLE_PROP = "__reactLiveEditable";
+
+function getJSXTagName(node) {
+  return t.isJSXIdentifier(node.openingElement.name)
+    ? node.openingElement.name.name
+    : null;
+}
+
+function getNamedAttribute(attributes, name) {
+  return attributes.find(
+    (attr) => t.isJSXAttribute(attr) && t.isJSXIdentifier(attr.name, { name })
+  );
+}
+
+function getNamedAttributeIndex(attributes, name) {
+  return attributes.findIndex(
+    (attr) => t.isJSXAttribute(attr) && t.isJSXIdentifier(attr.name, { name })
+  );
+}
+
+function setStringAttribute(attributes, name, value) {
+  let attribute = getNamedAttribute(attributes, name);
+  if (!attribute) {
+    attribute = t.jsxAttribute(t.jsxIdentifier(name));
+    attributes.push(attribute);
+  }
+  attribute.value = t.stringLiteral(value);
+}
+
+function setBooleanAttribute(attributes, name) {
+  let attribute = getNamedAttribute(attributes, name);
+  if (!attribute) {
+    attribute = t.jsxAttribute(t.jsxIdentifier(name));
+    attributes.push(attribute);
+  } else {
+    attribute.value = null;
+  }
+}
+
+function removeNamedAttribute(attributes, name) {
+  const attributeIndex = getNamedAttributeIndex(attributes, name);
+  if (attributeIndex !== -1) {
+    attributes.splice(attributeIndex, 1);
+  }
+}
+
+function normalizeCustomComponentNames(options = {}) {
+  if (!options.customComponents) return new Set();
+  const raw = Array.isArray(options.customComponents)
+    ? options.customComponents
+    : Object.keys(options.customComponents);
+  return new Set(raw.filter(Boolean));
+}
+
+function isCustomComponent(node, customComponentNames) {
+  const name = getJSXTagName(node);
+  return !!name && customComponentNames.has(name);
+}
+
 function parseJSX(text) {
   const content = parser.parse(
     `function fn() { return <div>${text.replaceAll(
@@ -26,7 +90,7 @@ function parseJSX(text) {
   traverse(content, {
     JSXElement(path) {
       const attributes = path.node.openingElement.attributes;
-      const style = attributes.find((attr) => attr.name.name == "style");
+      const style = getNamedAttribute(attributes, "style");
       if (!style) return;
       style.value = convertHtmlStyleToJsx(style.value.value);
     },
@@ -79,9 +143,7 @@ function traverseTo(ast, targetLocation, callback) {
       if (location !== targetLocation) return;
 
       const attributes = path.node.openingElement.attributes;
-      const liveEditable = attributes.find(
-        (attr) => attr.name.name === "data-react-live-editable"
-      );
+      const liveEditable = getNamedAttribute(attributes, LIVE_EDITABLE_ATTR);
       callback(path, attributes, liveEditable);
       found = true;
       path.stop();
@@ -192,12 +254,9 @@ module.exports.update = (directoryPath, targetLocation, delta) => {
       }
       if (newStyle !== undefined) {
         if (!newStyle) {
-          const ix = attributes.findIndex((attr) => attr.name.name === "style");
-          if (ix != -1) {
-            attributes.splice(ix, 1);
-          }
+          removeNamedAttribute(attributes, "style");
         } else {
-          let style = attributes.find((attr) => attr.name.name === "style");
+          let style = getNamedAttribute(attributes, "style");
           if (!style) {
             style = t.jsxAttribute(t.jsxIdentifier("style"));
             attributes.push(style);
@@ -207,16 +266,9 @@ module.exports.update = (directoryPath, targetLocation, delta) => {
       }
       if (newClass !== undefined) {
         if (!newClass) {
-          const ix = attributes.findIndex(
-            (attr) => attr.name.name === "className"
-          );
-          if (ix != -1) {
-            attributes.splice(ix, 1);
-          }
+          removeNamedAttribute(attributes, "className");
         } else {
-          let classNames = attributes.find(
-            (attr) => attr.name.name === "className"
-          );
+          let classNames = getNamedAttribute(attributes, "className");
           if (!classNames) {
             classNames = t.jsxAttribute(t.jsxIdentifier("className"));
             attributes.push(classNames);
@@ -227,12 +279,9 @@ module.exports.update = (directoryPath, targetLocation, delta) => {
       if (attrs !== undefined) {
         for (const [key, value] of Object.entries(attrs)) {
           if (value === null) {
-            const ix = attributes.findIndex((attr) => attr.name.name === key);
-            if (ix != -1) {
-              attributes.splice(ix, 1);
-            }
+            removeNamedAttribute(attributes, key);
           } else {
-            let attr = attributes.find((attr) => attr.name.name === key);
+            let attr = getNamedAttribute(attributes, key);
             if (!attr) {
               attr = t.jsxAttribute(t.jsxIdentifier(key));
               attributes.push(attr);
@@ -289,18 +338,18 @@ function nodeToLocation(filePath, node) {
   return `${filePath}:${line}:${column}`;
 }
 
-function insertLocationAttributes(filePath, ast) {
+function insertLocationAttributes(filePath, ast, customComponentNames) {
   traverse(ast, {
     JSXElement(path) {
       const attributes = path.node.openingElement.attributes;
-      let location = attributes.find(
-        (attr) => attr.name.name === "data-react-live-location"
+      const locationAttrName = isCustomComponent(path.node, customComponentNames)
+        ? INTERNAL_LOCATION_PROP
+        : LIVE_LOCATION_ATTR;
+      setStringAttribute(
+        attributes,
+        locationAttrName,
+        nodeToLocation(filePath, path.node)
       );
-      if (!location) {
-        location = t.jsxAttribute(t.jsxIdentifier("data-react-live-location"));
-        attributes.push(location);
-      }
-      location.value = t.stringLiteral(nodeToLocation(filePath, path.node));
     },
   });
 }
@@ -309,60 +358,189 @@ function removeLocationAttributes(ast) {
   traverse(ast, {
     JSXElement(path) {
       const attributes = path.node.openingElement.attributes;
-      const locationIX = attributes.findIndex(
-        (attr) => attr.name.name === "data-react-live-location"
-      );
-      if (locationIX != -1) {
-        attributes.splice(locationIX, 1);
-      }
+      removeNamedAttribute(attributes, LIVE_LOCATION_ATTR);
+      removeNamedAttribute(attributes, INTERNAL_LOCATION_PROP);
+      removeNamedAttribute(attributes, INTERNAL_EDITABLE_PROP);
     },
   });
 }
 
-function insertLiveEditableAttributes(ast) {
+function insertLiveEditableAttributes(ast, customComponentNames) {
   traverse(ast, {
     JSXElement(path) {
       const attributes = path.node.openingElement.attributes;
-      const editable = attributes.find(
-        (attr) => attr.name.name === "data-react-live-editable"
+      const editable = getNamedAttribute(attributes, LIVE_EDITABLE_ATTR);
+      const internalEditable = getNamedAttribute(
+        attributes,
+        INTERNAL_EDITABLE_PROP
       );
       if (editable) {
         path.skip();
         return;
       }
-      const tagName = path.node.openingElement.name.name;
+      if (internalEditable) {
+        return;
+      }
+      const tagName = getJSXTagName(path.node);
+      const isCustom = isCustomComponent(path.node, customComponentNames);
       const isCandidate =
         tagName === "img" ||
+        isCustom ||
         !path.node.children.every(
           (node) => node.type !== "JSXText" || !node.value.trim()
         );
       if (!isCandidate) return;
-      attributes.push(
-        t.jsxAttribute(t.jsxIdentifier("data-react-live-editable"))
+      if (isCustom) {
+        setBooleanAttribute(attributes, INTERNAL_EDITABLE_PROP);
+      } else {
+        setBooleanAttribute(attributes, LIVE_EDITABLE_ATTR);
+        path.skip();
+      }
+    },
+  });
+}
+
+function nodeToTextLocation(filePath, node) {
+  if (!node.loc) return null;
+  return `${filePath}:${node.loc.end.line}:${node.loc.end.column}`;
+}
+
+function markCustomComponentInstanceChildren(filePath, node) {
+  node.children = node.children.map((child) => {
+    if (t.isJSXElement(child)) {
+      setBooleanAttribute(child.openingElement.attributes, ATTR_INSTANCE_CHILD);
+      return child;
+    }
+    if (!t.isJSXText(child)) return child;
+    if (!child.value.trim()) return child;
+
+    const textLocation = nodeToTextLocation(filePath, child);
+    const spanAttributes = [];
+    if (textLocation) {
+      spanAttributes.push(
+        t.jsxAttribute(
+          t.jsxIdentifier(LIVE_LOCATION_ATTR),
+          t.stringLiteral(textLocation)
+        )
       );
+    }
+    spanAttributes.push(t.jsxAttribute(t.jsxIdentifier(LIVE_EDITABLE_ATTR)));
+    spanAttributes.push(t.jsxAttribute(t.jsxIdentifier(ATTR_INSTANCE_CHILD)));
+
+    return t.jsxElement(
+      t.jsxOpeningElement(t.jsxIdentifier("span"), spanAttributes, false),
+      t.jsxClosingElement(t.jsxIdentifier("span")),
+      [t.jsxText(child.value)]
+    );
+  });
+}
+
+function wrapCustomComponentNodes(filePath, ast, customComponentNames) {
+  traverse(ast, {
+    JSXElement(path) {
+      if (!isCustomComponent(path.node, customComponentNames)) return;
+
+      const originalAttributes = path.node.openingElement.attributes;
+      const locationAttr = getNamedAttribute(
+        originalAttributes,
+        INTERNAL_LOCATION_PROP
+      );
+      const editableAttr = getNamedAttribute(
+        originalAttributes,
+        INTERNAL_EDITABLE_PROP
+      );
+      if (!locationAttr || !editableAttr || !locationAttr.value) return;
+
+      const locationValue = t.isStringLiteral(locationAttr.value)
+        ? locationAttr.value.value
+        : null;
+      if (!locationValue) return;
+
+      const child = t.cloneNode(path.node, true);
+      markCustomComponentInstanceChildren(filePath, child);
+      removeNamedAttribute(child.openingElement.attributes, INTERNAL_LOCATION_PROP);
+      removeNamedAttribute(child.openingElement.attributes, INTERNAL_EDITABLE_PROP);
+
+      const wrapper = t.jsxElement(
+        t.jsxOpeningElement(
+          t.jsxIdentifier("div"),
+          [
+            t.jsxAttribute(
+              t.jsxIdentifier(LIVE_LOCATION_ATTR),
+              t.stringLiteral(locationValue)
+            ),
+            t.jsxAttribute(t.jsxIdentifier(LIVE_EDITABLE_ATTR)),
+            t.jsxAttribute(
+              t.jsxIdentifier(ATTR_CUSTOM_COMPONENT),
+              t.stringLiteral(getJSXTagName(path.node) || "component")
+            ),
+          ],
+          false
+        ),
+        t.jsxClosingElement(t.jsxIdentifier("div")),
+        [child]
+      );
+
+      path.replaceWith(wrapper);
       path.skip();
     },
   });
 }
 
-module.exports.preprocessCode = (filePath, code, options) => {
+function ensureClientRuntimeImport(ast) {
+  const body = ast.program.body;
+  const hasClientImport = body.some(
+    (node) =>
+      t.isImportDeclaration(node) &&
+      t.isStringLiteral(node.source, { value: "react-live-edit/client" })
+  );
+  if (hasClientImport) return;
+
+  const importNode = t.importDeclaration(
+    [],
+    t.stringLiteral("react-live-edit/client")
+  );
+
+  let insertIndex = 0;
+  while (
+    insertIndex < body.length &&
+    t.isExpressionStatement(body[insertIndex]) &&
+    typeof body[insertIndex].directive === "string"
+  ) {
+    insertIndex += 1;
+  }
+  body.splice(insertIndex, 0, importNode);
+}
+
+function removeInternalRuntimeProps(ast) {
+  traverse(ast, {
+    JSXElement(path) {
+      const attributes = path.node.openingElement.attributes;
+      removeNamedAttribute(attributes, INTERNAL_LOCATION_PROP);
+      removeNamedAttribute(attributes, INTERNAL_EDITABLE_PROP);
+    },
+  });
+}
+
+module.exports.preprocessCode = (filePath, code, options = {}) => {
+  const customComponentNames = normalizeCustomComponentNames(options);
   const ast = parser.parse(code, {
     sourceType: "module",
     plugins: ["jsx"],
   });
-  insertLocationAttributes(filePath, ast);
+  insertLocationAttributes(filePath, ast, customComponentNames);
   if (options.editable !== "manual") {
-    insertLiveEditableAttributes(ast);
+    insertLiveEditableAttributes(ast, customComponentNames);
   }
-  return (
-    'import "react-live-edit/client";\n' +
-    generate(
-      ast,
-      {
-        retainLines: true,
-        comments: true,
-      },
-      code
-    ).code
-  );
+  wrapCustomComponentNodes(filePath, ast, customComponentNames);
+  removeInternalRuntimeProps(ast);
+  ensureClientRuntimeImport(ast);
+  return generate(
+    ast,
+    {
+      retainLines: true,
+      comments: true,
+    },
+    code
+  ).code;
 };

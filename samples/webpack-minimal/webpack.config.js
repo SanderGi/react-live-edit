@@ -30,6 +30,7 @@ module.exports = {
           loader: "react-live-edit/webpack-loader",
           options: {
             // editable: "manual",
+            customComponents: ["FeatureCard", "MilestoneCard", "TeamQuote"],
           },
         },
       },

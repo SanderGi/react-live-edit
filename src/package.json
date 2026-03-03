@@ -1,6 +1,16 @@
 {
   "name": "react-live-edit",
   "version": "0.0.1",
+  "description": "Live-edit React markup in the browser and sync changes back to source files during development.",
+  "main": "./backend.js",
+  "files": [
+    "backend.js",
+    "frontend.js",
+    "adapters/*.js"
+  ],
+  "sideEffects": [
+    "./frontend.js"
+  ],
   "exports": {
     ".": "./backend.js",
     "./client": "./frontend.js",
@@ -10,7 +20,23 @@
   },
   "author": "Alexander Metzger <alex@sandergi.com> (https://sandergi.com)",
   "license": "MIT",
-  "description": "",
+  "keywords": [
+    "react",
+    "jsx",
+    "live-edit",
+    "wysiwyg",
+    "contenteditable",
+    "vite",
+    "webpack",
+    "nextjs",
+    "synctex"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@babel/core": "^7.28.4",
     "@babel/generator": "^7.28.3",
